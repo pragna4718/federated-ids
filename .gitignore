@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+
+# Large/raw datasets
+dataset/raw/*
+dataset/processed/*
+
+# Keep folder structure
+!dataset/raw/.gitkeep
+!dataset/processed/.gitkeep
+
+# Results
+results/*
+!results/.gitkeep
