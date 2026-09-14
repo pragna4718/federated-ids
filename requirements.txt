@@ -20,3 +20,6 @@ scipy>=1.10.0
 # Utilities
 tqdm>=4.65.0
 PyYAML>=6.0
+
+# Explainability (Gap 6)
+shap>=0.42.0

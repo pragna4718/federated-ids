@@ -1,0 +1,79 @@
+# ── base.yaml ───────────────────────────────────────────────────────────────
+# Central configuration for the Federated IDS research framework.
+# All experiments load this file; per-experiment overrides are applied on top.
+# Author: Federated-IDS Project – Gap 7
+
+dataset:
+  name: CICIDS-2017
+  processed_dir: dataset/processed
+  random_seed: 42
+  n_features: 77
+  n_classes: 15
+
+clients:
+  num_clients: 5
+  distribution_type: research_noniid   # iid | label_noniid | feature_noniid | quantity_noniid | multi_noniid | research_noniid
+  heterogeneity_level: high            # low | medium | high
+
+federated:
+  algorithm: fedavg                    # fedavg | fedprox
+  rounds: 10
+  local_epochs: 5
+  batch_size: 256
+  learning_rate: 0.0005
+  random_state: 42
+  max_iter: 5                          # sklearn MLP max_iter per fit call
+
+privacy:
+  enabled: false
+  mechanism: gaussian                  # gaussian | laplace
+  clipping_norm: 1.0                   # L2 clip norm before noise
+  noise_multiplier: 0.1               # σ relative to clipping norm
+  epsilon: null                        # if null, ε is not formally computed
+  delta: 1.0e-5
+
+security:
+  enabled: false
+  attack_type: gradient_scaling        # gradient_scaling | sign_flip
+  malicious_fraction: 0.2             # fraction of clients that are malicious
+  scale_factor: 10.0                  # gradient scaling multiplier
+  defense: none                       # none | coordinate_median | trimmed_mean
+  trim_fraction: 0.1                  # fraction trimmed from each end
+
+zero_day:
+  enabled: false
+  unseen_class: 10                    # 10=PortScan | 4=DoS Hulk
+  unseen_class_name: PortScan
+
+concept_drift:
+  enabled: false
+  drift_type: temporal                # temporal | synthetic
+  n_periods: 3                        # number of temporal periods
+  drift_round: 4                      # round at which drift is introduced
+
+explainability:
+  enabled: false
+  method: shap                        # shap | feature_importance | permutation
+  n_background_samples: 200           # SHAP background dataset size
+  n_explain_samples: 100              # samples to explain
+  top_k_features: 10
+
+evaluation:
+  metrics:
+    - accuracy
+    - f1_macro
+    - f1_weighted
+    - precision_macro
+    - recall_macro
+    - fpr_macro
+    - fnr_macro
+  client_level: true
+  save_predictions: false
+  save_confusion_matrix: true
+  save_round_plots: true
+  seeds: [42]                         # multiple seeds for statistical validation
+
+paths:
+  results_dir: results
+  reports_dir: reports
+  models_dir: results/models
