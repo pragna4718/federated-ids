@@ -1,0 +1,32 @@
+{
+  "experiment": "E10_FedProx_holdout_4",
+  "known_attacks": {
+    "label": "Known Attacks",
+    "n_samples": 1373,
+    "accuracy": 0.7349,
+    "f1_macro": 0.4455,
+    "f1_weighted": 0.6658,
+    "evaluation_type": "known_attacks"
+  },
+  "zero_day": {
+    "label": "Zero-Day",
+    "unseen_class_name": "DoS Hulk",
+    "n_samples": 127,
+    "detected": 0,
+    "missed_as_benign": 127,
+    "zeroday_recall": 0.0,
+    "zeroday_miss_rate": 1.0,
+    "predicted_as_distribution": {
+      "0": 127
+    },
+    "interpretation": "0/127 (0.0%) of 'DoS Hulk' samples were detected as SOME attack class. 127/127 (100.0%) were missed (predicted BENIGN).",
+    "evaluation_type": "zero_day"
+  },
+  "summary": {
+    "known_f1_macro": 0.4455,
+    "known_accuracy": 0.7349,
+    "zd_recall": 0.0,
+    "zd_miss_rate": 1.0,
+    "unseen_class": "DoS Hulk"
+  }
+}

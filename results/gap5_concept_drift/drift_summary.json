@@ -1,0 +1,104 @@
+{
+  "E11_FedAvg": {
+    "experiment": "FedAvg",
+    "final_f1": 0.3852,
+    "best_f1": 0.4515,
+    "total_time_s": 49.66,
+    "drift_analysis": {
+      "per_period_mean_f1": {
+        "1": 0.2135,
+        "2": 0.2646,
+        "3": 0.4091
+      },
+      "best_pre_drift_f1": 0.2601,
+      "drift_transitions": [
+        [
+          4,
+          1,
+          2
+        ],
+        [
+          7,
+          2,
+          3
+        ]
+      ],
+      "drift_P1_to_P2": {
+        "pre_drift_f1": 0.2601,
+        "post_drift_f1": 0.3197,
+        "f1_drop": -0.0596
+      },
+      "drift_P2_to_P3": {
+        "pre_drift_f1": 0.3197,
+        "post_drift_f1": 0.4515,
+        "f1_drop": -0.1318
+      },
+      "algo": "FedAvg",
+      "drift_events": [
+        {
+          "round": 4,
+          "from_period": 1,
+          "to_period": 2,
+          "f1_before_drift": 0.2542
+        },
+        {
+          "round": 7,
+          "from_period": 2,
+          "to_period": 3,
+          "f1_before_drift": 0.2329
+        }
+      ]
+    }
+  },
+  "E12_FedProx": {
+    "experiment": "FedProx",
+    "final_f1": 0.383,
+    "best_f1": 0.4514,
+    "total_time_s": 49.85,
+    "drift_analysis": {
+      "per_period_mean_f1": {
+        "1": 0.2142,
+        "2": 0.2641,
+        "3": 0.4076
+      },
+      "best_pre_drift_f1": 0.263,
+      "drift_transitions": [
+        [
+          4,
+          1,
+          2
+        ],
+        [
+          7,
+          2,
+          3
+        ]
+      ],
+      "drift_P1_to_P2": {
+        "pre_drift_f1": 0.263,
+        "post_drift_f1": 0.3182,
+        "f1_drop": -0.0552
+      },
+      "drift_P2_to_P3": {
+        "pre_drift_f1": 0.3182,
+        "post_drift_f1": 0.4514,
+        "f1_drop": -0.1332
+      },
+      "algo": "FedProx",
+      "drift_events": [
+        {
+          "round": 4,
+          "from_period": 1,
+          "to_period": 2,
+          "f1_before_drift": 0.2534
+        },
+        {
+          "round": 7,
+          "from_period": 2,
+          "to_period": 3,
+          "f1_before_drift": 0.2328
+        }
+      ]
+    }
+  }
+}

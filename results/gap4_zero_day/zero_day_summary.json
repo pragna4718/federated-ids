@@ -1,0 +1,46 @@
+{
+  "E9_PortScan": {
+    "known_accuracy": 0.6921,
+    "known_f1_macro": 0.4207,
+    "zeroday_recall": 0.0141,
+    "zeroday_miss_rate": 0.9859,
+    "n_zd_samples": 71,
+    "total_fl_time_s": 28.07,
+    "best_f1_macro": 0.4865,
+    "unseen_class_name": "PortScan",
+    "experiment": "E9_FedAvg_holdout_PortScan"
+  },
+  "E10_PortScan": {
+    "known_accuracy": 0.6907,
+    "known_f1_macro": 0.4131,
+    "zeroday_recall": 0.0141,
+    "zeroday_miss_rate": 0.9859,
+    "n_zd_samples": 71,
+    "total_fl_time_s": 33.3,
+    "best_f1_macro": 0.4814,
+    "unseen_class_name": "PortScan",
+    "experiment": "E10_FedProx_holdout_PortScan"
+  },
+  "E9_DoS Hulk": {
+    "known_accuracy": 0.7349,
+    "known_f1_macro": 0.4455,
+    "zeroday_recall": 0.0,
+    "zeroday_miss_rate": 1.0,
+    "n_zd_samples": 127,
+    "total_fl_time_s": 43.72,
+    "best_f1_macro": 0.4455,
+    "unseen_class_name": "DoS Hulk",
+    "experiment": "E9_FedAvg_holdout_DoS Hulk"
+  },
+  "E10_DoS Hulk": {
+    "known_accuracy": 0.7349,
+    "known_f1_macro": 0.4455,
+    "zeroday_recall": 0.0,
+    "zeroday_miss_rate": 1.0,
+    "n_zd_samples": 127,
+    "total_fl_time_s": 40.59,
+    "best_f1_macro": 0.4455,
+    "unseen_class_name": "DoS Hulk",
+    "experiment": "E10_FedProx_holdout_DoS Hulk"
+  }
+}

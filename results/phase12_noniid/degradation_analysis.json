@@ -1,0 +1,79 @@
+{
+  "degradation_per_round": [
+    {
+      "round": 1,
+      "iid_f1": 0.3576,
+      "noniid_f1": 0.5264,
+      "f1_penalty": -0.1688,
+      "iid_accuracy": 0.658,
+      "noniid_accuracy": 0.702,
+      "acc_penalty": -0.044
+    },
+    {
+      "round": 2,
+      "iid_f1": 0.4273,
+      "noniid_f1": 0.4665,
+      "f1_penalty": -0.0392,
+      "iid_accuracy": 0.6693,
+      "noniid_accuracy": 0.6893,
+      "acc_penalty": -0.02
+    },
+    {
+      "round": 3,
+      "iid_f1": 0.4335,
+      "noniid_f1": 0.4222,
+      "f1_penalty": 0.0113,
+      "iid_accuracy": 0.6753,
+      "noniid_accuracy": 0.684,
+      "acc_penalty": -0.0087
+    },
+    {
+      "round": 4,
+      "iid_f1": 0.4019,
+      "noniid_f1": 0.4698,
+      "f1_penalty": -0.0679,
+      "iid_accuracy": 0.6673,
+      "noniid_accuracy": 0.6947,
+      "acc_penalty": -0.0274
+    },
+    {
+      "round": 5,
+      "iid_f1": 0.3867,
+      "noniid_f1": 0.4809,
+      "f1_penalty": -0.0942,
+      "iid_accuracy": 0.6653,
+      "noniid_accuracy": 0.6993,
+      "acc_penalty": -0.034
+    },
+    {
+      "round": 6,
+      "iid_f1": 0.3831,
+      "noniid_f1": 0.4779,
+      "f1_penalty": -0.0948,
+      "iid_accuracy": 0.664,
+      "noniid_accuracy": 0.7007,
+      "acc_penalty": -0.0367
+    },
+    {
+      "round": 7,
+      "iid_f1": 0.3831,
+      "noniid_f1": 0.5044,
+      "f1_penalty": -0.1213,
+      "iid_accuracy": 0.664,
+      "noniid_accuracy": 0.7093,
+      "acc_penalty": -0.0453
+    },
+    {
+      "round": 8,
+      "iid_f1": 0.3855,
+      "noniid_f1": 0.5318,
+      "f1_penalty": -0.1463,
+      "iid_accuracy": 0.6647,
+      "noniid_accuracy": 0.7207,
+      "acc_penalty": -0.056
+    }
+  ],
+  "avg_f1_penalty": -0.0902,
+  "avg_acc_penalty": -0.034,
+  "interpretation": "Non-IID data causes an average F1-macro penalty of -9.02 percentage points per round compared to IID. This confirms the Non-IID problem."
+}

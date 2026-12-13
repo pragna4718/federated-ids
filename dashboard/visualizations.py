@@ -1,475 +1,739 @@
 """
 dashboard/visualizations.py
 ===========================
-Visualization Module for Streamlit Dashboard & Reports.
+Interactive Plotly Visualization Module for the Federated-IDS Research Dashboard.
 
-Provides interactive Plotly chart figures matching research-paper & dashboard standards:
-  - Global Model Performance Curves (Accuracy / F1 vs FL Rounds)
-  - Attack Type Distribution Donut Chart
-  - Client Performance Comparison (F1, Accuracy, Precision, Recall)
-  - Concept Drift Detection Timeline (Mon-Fri)
-  - Zero-Day Detection Donut Chart
-  - Explainability / Top Features Horizontal Bar Chart
-  - Centralized vs Federated Comparison
-  - Normalized Confusion Matrix Heatmap
-
-Author: Federated-IDS Project
+Uses the same IEEE conference palette and typography conventions as
+`evaluation/ieee_theme.py` and `evaluation/research_figures.py` so dashboard
+charts and exported paper figures are visually and numerically consistent.
 """
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 import plotly.graph_objects as go
-import plotly.express as px
+from plotly.subplots import make_subplots
 
-# Light Professional Research Palette (Matching Image 3 UI Design)
+# Consistent IEEE Color Palette (synchronized with evaluation/ieee_theme.py)
 LIGHT_TEMPLATE = "plotly_white"
-COLOR_PRIMARY = "#2563EB"    # Royal Blue
-COLOR_SECONDARY = "#10B981"  # Emerald Green
-COLOR_ACCENT = "#F59E0B"     # Amber / Orange
-COLOR_DANGER = "#EF4444"     # Red
-COLOR_PURPLE = "#8B5CF6"     # Purple
-COLOR_CYAN = "#06B6D4"       # Cyan
-COLOR_SLATE = "#64748B"      # Slate Grey
+COLOR_PRIMARY = "#1D4ED8"    # FedAvg / Royal Blue
+COLOR_SECONDARY = "#059669"  # Coord-Median / Emerald Green
+COLOR_ACCENT = "#D97706"     # Trimmed Mean / Amber
+COLOR_DANGER = "#DC2626"     # Poisoned / Drift / Missed
+COLOR_PURPLE = "#7C3AED"     # FedProx / Deep Violet
+COLOR_CYAN = "#0891B2"       # Teal / Cyan
+COLOR_SLATE = "#334155"      # Centralized Baseline / Charcoal
+COLOR_MUTED = "#94A3B8"      # Cool Grey
 
-def apply_clean_layout(fig: go.Figure, title: str = "", xaxis_title: str = "", yaxis_title: str = "") -> go.Figure:
-    """Applies consistent light research styling to Plotly figures."""
+CLIENT_COLORS = ["#1D4ED8", "#059669", "#7C3AED", "#D97706", "#0891B2"]
+
+
+def apply_clean_layout(
+    fig: go.Figure,
+    title: str = "",
+    xaxis_title: str = "",
+    yaxis_title: str = "",
+    height: int = 380,
+) -> go.Figure:
+    """Apply consistent IEEE light research styling to Plotly figures."""
     fig.update_layout(
         template=LIGHT_TEMPLATE,
+        height=height,
         title=dict(
             text=f"<b>{title}</b>" if title else "",
-            font=dict(size=14, color="#1E293B", family="Inter, sans-serif")
+            font=dict(size=14, color="#0F172A", family="Inter, Arial, sans-serif"),
+            x=0.01,
+            xanchor="left",
         ),
         xaxis=dict(
             title=xaxis_title,
-            gridcolor="#F1F5F9",
-            zerolinecolor="#F1F5F9",
-            tickfont=dict(color="#64748B", size=10)
+            gridcolor="#E2E8F0",
+            zerolinecolor="#CBD5E1",
+            tickfont=dict(color="#475569", size=11),
+            title_font=dict(color="#0F172A", size=12),
         ),
         yaxis=dict(
             title=yaxis_title,
-            gridcolor="#F1F5F9",
-            zerolinecolor="#F1F5F9",
-            tickfont=dict(color="#64748B", size=10)
+            gridcolor="#E2E8F0",
+            zerolinecolor="#CBD5E1",
+            tickfont=dict(color="#475569", size=11),
+            title_font=dict(color="#0F172A", size=12),
         ),
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
-        margin=dict(l=30, r=30, t=40, b=30),
+        margin=dict(l=45, r=25, t=60, b=45),
         legend=dict(
             orientation="h",
             yanchor="bottom",
             y=1.02,
             xanchor="right",
-            x=1,
-            font=dict(size=10, color="#475569")
-        )
+            x=1.0,
+            font=dict(size=10.5, color="#334155"),
+            bgcolor="rgba(255,255,255,0.9)",
+        ),
     )
     return fig
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Federated Learning & Convergence Charts
+# ─────────────────────────────────────────────────────────────────────────────
+
 def plot_accuracy_vs_rounds(
     rounds_data: List[int],
-    iid_acc: List[float],
-    non_iid_acc: List[float],
-    fedprox_acc: Optional[List[float]] = None
+    series_a: List[float],
+    series_b: Optional[List[float]] = None,
+    centralized_baseline: Optional[float] = None,
+    label_a: str = "FL Non-IID (FedAvg)",
+    label_b: str = "FL Non-IID (FedProx)",
+    series_iid: Optional[List[float]] = None,
+    title: str = "Global Test Accuracy Across Rounds",
 ) -> go.Figure:
-    """Global Model Performance curves across communication rounds."""
+    """Plot actual per-round accuracy curves with optional centralized baseline."""
     fig = go.Figure()
 
-    y_iid = [v * 100 if max(iid_acc) <= 1.0 else v for v in iid_acc]
-    y_noniid = [v * 100 if max(non_iid_acc) <= 1.0 else v for v in non_iid_acc]
+    def _pct(vals: List[float]) -> List[float]:
+        if not vals:
+            return []
+        return [v * 100.0 if max(vals) <= 1.0 else v for v in vals]
 
-    fig.add_trace(go.Scatter(
-        x=rounds_data, y=y_iid,
-        mode="lines+markers",
-        name="Federated (FedAvg)",
-        line=dict(color=COLOR_PRIMARY, width=2.5),
-        marker=dict(size=6)
-    ))
-
-    fig.add_trace(go.Scatter(
-        x=rounds_data, y=y_noniid,
-        mode="lines+markers",
-        name="Federated (FedProx)",
-        line=dict(color=COLOR_PURPLE, width=2.5, dash="dash"),
-        marker=dict(size=6)
-    ))
-
-    if fedprox_acc:
-        y_cent = [v * 100 if max(fedprox_acc) <= 1.0 else v for v in fedprox_acc]
+    all_y: List[float] = []
+    if series_iid:
+        y_iid = _pct(series_iid)
+        all_y.extend(y_iid)
         fig.add_trace(go.Scatter(
-            x=rounds_data, y=y_cent,
-            mode="lines+markers",
-            name="Centralized (Baseline)",
-            line=dict(color=COLOR_SLATE, width=2, dash="dot"),
-            marker=dict(size=6)
+            x=rounds_data[:len(y_iid)], y=y_iid,
+            mode="lines+markers", name="FL IID (FedAvg)",
+            line=dict(color=COLOR_SECONDARY, width=2.5), marker=dict(size=6),
         ))
 
-    # Calculate dynamic y-axis range based on values
-    all_y = y_iid + y_noniid + (y_cent if fedprox_acc else [])
-    min_y = max(0.0, min(all_y) - 5.0) if all_y else 0.0
-    max_y = min(100.0, max(all_y) + 5.0) if all_y else 100.0
+    y_a = _pct(series_a)
+    all_y.extend(y_a)
+    fig.add_trace(go.Scatter(
+        x=rounds_data[:len(y_a)], y=y_a,
+        mode="lines+markers", name=label_a,
+        line=dict(color=COLOR_PRIMARY, width=2.5), marker=dict(size=6),
+    ))
 
-    fig.update_layout(
-        yaxis=dict(title="Accuracy (%)", range=[min_y, max_y]),
-        xaxis=dict(title="Communication Rounds"),
-        hovermode="x unified"
-    )
-    return apply_clean_layout(fig, "Global Model Performance")
+    if series_b:
+        y_b = _pct(series_b)
+        all_y.extend(y_b)
+        fig.add_trace(go.Scatter(
+            x=rounds_data[:len(y_b)], y=y_b,
+            mode="lines+markers", name=label_b,
+            line=dict(color=COLOR_PURPLE, width=2.5, dash="dash"), marker=dict(size=6),
+        ))
+
+    if centralized_baseline is not None:
+        cval = centralized_baseline * 100.0 if centralized_baseline <= 1.0 else centralized_baseline
+        all_y.append(cval)
+        fig.add_hline(
+            y=cval,
+            line_dash="dot",
+            line_color=COLOR_SLATE,
+            line_width=2.0,
+            annotation_text=f"Centralized RF ({cval:.1f}%)",
+            annotation_position="top left",
+        )
+
+    min_y = max(0.0, min(all_y) - 6.0) if all_y else 0.0
+    max_y = min(102.0, max(all_y) + 6.0) if all_y else 100.0
+    fig.update_layout(yaxis=dict(range=[min_y, max_y]), hovermode="x unified")
+    return apply_clean_layout(fig, title, "Communication Round", "Accuracy (%)")
+
 
 def plot_f1_vs_rounds(
     rounds_data: List[int],
-    iid_f1: List[float],
-    non_iid_f1: List[float],
-    fedprox_f1: Optional[List[float]] = None
+    series_a: List[float],
+    series_b: Optional[List[float]] = None,
+    centralized_baseline: Optional[float] = None,
+    label_a: str = "FL Non-IID (FedAvg)",
+    label_b: str = "FL Non-IID (FedProx)",
+    series_iid: Optional[List[float]] = None,
+    title: str = "Macro F1-Score Across Rounds",
 ) -> go.Figure:
-    """F1 Score vs FL Rounds curve."""
+    """Plot actual per-round Macro F1 curves with optional centralized baseline."""
     fig = go.Figure()
 
-    y_iid = [v * 100 if max(iid_f1) <= 1.0 else v for v in iid_f1]
-    y_noniid = [v * 100 if max(non_iid_f1) <= 1.0 else v for v in non_iid_f1]
+    def _pct(vals: List[float]) -> List[float]:
+        if not vals:
+            return []
+        return [v * 100.0 if max(vals) <= 1.0 else v for v in vals]
 
-    fig.add_trace(go.Scatter(
-        x=rounds_data, y=y_iid,
-        mode="lines+markers",
-        name="Federated (FedAvg)",
-        line=dict(color=COLOR_PRIMARY, width=2.5),
-        marker=dict(size=6)
-    ))
-
-    fig.add_trace(go.Scatter(
-        x=rounds_data, y=y_noniid,
-        mode="lines+markers",
-        name="Federated (FedProx)",
-        line=dict(color=COLOR_PURPLE, width=2.5, dash="dash"),
-        marker=dict(size=6)
-    ))
-
-    if fedprox_f1:
-        y_cent = [v * 100 if max(fedprox_f1) <= 1.0 else v for v in fedprox_f1]
+    all_y: List[float] = []
+    if series_iid:
+        y_iid = _pct(series_iid)
+        all_y.extend(y_iid)
         fig.add_trace(go.Scatter(
-            x=rounds_data, y=y_cent,
-            mode="lines+markers",
-            name="Centralized (Baseline)",
-            line=dict(color=COLOR_SLATE, width=2, dash="dot"),
-            marker=dict(size=6)
+            x=rounds_data[:len(y_iid)], y=y_iid,
+            mode="lines+markers", name="FL IID (FedAvg)",
+            line=dict(color=COLOR_SECONDARY, width=2.5), marker=dict(size=6),
         ))
 
-    all_y = y_iid + y_noniid + (y_cent if fedprox_f1 else [])
-    min_y = max(0.0, min(all_y) - 5.0) if all_y else 0.0
-    max_y = min(100.0, max(all_y) + 5.0) if all_y else 100.0
+    y_a = _pct(series_a)
+    all_y.extend(y_a)
+    fig.add_trace(go.Scatter(
+        x=rounds_data[:len(y_a)], y=y_a,
+        mode="lines+markers", name=label_a,
+        line=dict(color=COLOR_PRIMARY, width=2.5), marker=dict(size=6),
+    ))
 
-    fig.update_layout(yaxis=dict(title="Macro F1-Score (%)", range=[min_y, max_y]), hovermode="x unified")
-    return apply_clean_layout(fig, "Macro F1-Score vs. Communication Rounds", "Communication Rounds", "Macro F1 Score (%)")
+    if series_b:
+        y_b = _pct(series_b)
+        all_y.extend(y_b)
+        fig.add_trace(go.Scatter(
+            x=rounds_data[:len(y_b)], y=y_b,
+            mode="lines+markers", name=label_b,
+            line=dict(color=COLOR_PURPLE, width=2.5, dash="dash"), marker=dict(size=6),
+        ))
+
+    if centralized_baseline is not None:
+        cval = centralized_baseline * 100.0 if centralized_baseline <= 1.0 else centralized_baseline
+        all_y.append(cval)
+        fig.add_hline(
+            y=cval,
+            line_dash="dot",
+            line_color=COLOR_SLATE,
+            line_width=2.0,
+            annotation_text=f"Centralized RF ({cval:.1f}%)",
+            annotation_position="top left",
+        )
+
+    min_y = max(0.0, min(all_y) - 6.0) if all_y else 0.0
+    max_y = min(102.0, max(all_y) + 6.0) if all_y else 100.0
+    fig.update_layout(yaxis=dict(range=[min_y, max_y]), hovermode="x unified")
+    return apply_clean_layout(fig, title, "Communication Round", "Macro F1-Score (%)")
+
+
+def plot_client_performance_bar(
+    client_names: List[str],
+    accuracy: List[float],
+    precision: List[float],
+    recall: List[float],
+    f1: List[float],
+    title: str = "Per-Client Detection Performance",
+) -> go.Figure:
+    """Grouped bar chart of per-client Accuracy, Precision, Recall, and F1-Score."""
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=client_names, y=accuracy, name="Accuracy", marker_color=COLOR_PRIMARY))
+    fig.add_trace(go.Bar(x=client_names, y=precision, name="Precision (Macro)", marker_color=COLOR_CYAN))
+    fig.add_trace(go.Bar(x=client_names, y=recall, name="Recall (Macro)", marker_color=COLOR_SECONDARY))
+    fig.add_trace(go.Bar(x=client_names, y=f1, name="F1-Score (Macro)", marker_color=COLOR_PURPLE))
+    fig.update_layout(barmode="group", yaxis=dict(range=[0.0, 1.08]))
+    return apply_clean_layout(fig, title, "Federated Client", "Score")
+
+
+def plot_noniid_heatmap(
+    matrix: np.ndarray,
+    client_labels: List[str],
+    class_names: List[str],
+    title: str = "Non-IID Attack Class Distribution Across Clients",
+) -> go.Figure:
+    """Interactive heatmap showing within-client attack proportions and exact counts."""
+    row_sums = np.maximum(matrix.sum(axis=1, keepdims=True), 1)
+    props = (matrix / row_sums) * 100.0
+
+    hover = []
+    for i in range(len(client_labels)):
+        row_h = []
+        for j in range(len(class_names)):
+            row_h.append(
+                f"Client: {client_labels[i]}<br>"
+                f"Class: {class_names[j]}<br>"
+                f"Samples: {int(matrix[i, j]):,}<br>"
+                f"Client Share: {props[i, j]:.1f}%"
+            )
+        hover.append(row_h)
+
+    fig = go.Figure(data=go.Heatmap(
+        z=props,
+        x=class_names,
+        y=client_labels,
+        text=matrix.astype(str),
+        texttemplate="%{text}",
+        hovertext=hover,
+        hoverinfo="text",
+        colorscale="YlGnBu",
+        colorbar=dict(title="Share (%)"),
+    ))
+    fig.update_layout(xaxis=dict(tickangle=-35))
+    return apply_clean_layout(fig, title, "Traffic / Attack Class", "Client / Organization", height=400)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Attack Detection & Confusion Matrix
+# ─────────────────────────────────────────────────────────────────────────────
 
 def plot_attack_donut_chart(
-    labels: List[str] = None,
-    values: List[float] = None,
-    total_detections: int = 12842
+    labels: List[str],
+    values: List[float],
+    total_samples: int,
+    title: str = "Test Set Traffic Class Distribution",
 ) -> go.Figure:
-    """Donut chart showing attack type distribution with center total counter."""
-    if labels is None:
-        labels = ["BENIGN", "DDoS", "PortScan", "Brute Force", "Web Attack", "Botnet", "Infiltration", "Others"]
-    if values is None:
-        values = [68.4, 8.2, 6.1, 4.7, 3.1, 2.4, 1.8, 5.3]
-
-    colors = ["#10B981", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#06B6D4", "#64748B"]
-
+    """Donut chart of actual traffic class counts."""
+    colors = [
+        COLOR_SECONDARY, COLOR_PRIMARY, COLOR_ACCENT, COLOR_DANGER,
+        COLOR_PURPLE, "#EC4899", COLOR_CYAN, "#64748B",
+        "#14B8A6", "#F43F5E", "#3B82F6", "#84CC16", "#A855F7", "#FB923C", "#0EA5E9",
+    ]
     fig = go.Figure(data=[go.Pie(
         labels=labels,
         values=values,
-        hole=0.6,
-        marker=dict(colors=colors),
+        hole=0.58,
+        marker=dict(colors=colors[:len(labels)]),
         textinfo="percent",
-        hoverinfo="label+percent+value"
+        hoverinfo="label+percent+value",
     )])
-
     fig.update_layout(
         annotations=[dict(
-            text=f"<b>{total_detections:,}</b><br><span style='font-size:10px;color:#64748B;'>Detections</span>",
-            x=0.5, y=0.5,
-            font_size=16,
-            showarrow=False,
-            font_family="Inter, sans-serif"
+            text=f"<b>{total_samples:,}</b><br><span style='font-size:10px;color:#64748B;'>Test Flows</span>",
+            x=0.5, y=0.5, font_size=15, showarrow=False,
         )],
-        legend=dict(orientation="v", yanchor="middle", y=0.5, xanchor="left", x=1.02)
+        legend=dict(orientation="v", yanchor="middle", y=0.5, xanchor="left", x=1.02, font=dict(size=10)),
     )
-    return apply_clean_layout(fig, "Attack Type Distribution")
+    return apply_clean_layout(fig, title, height=390)
 
-def plot_client_performance_bar(
-    client_names: List[str] = None,
-    accuracy: List[float] = None,
-    precision: List[float] = None,
-    recall: List[float] = None,
-    f1: List[float] = None
-) -> go.Figure:
-    """Client performance comparison bar chart across heterogeneous nodes."""
-    if client_names is None:
-        client_names = ["Client A (Enterprise)", "Client B (IoT)", "Client C (Cloud)", "Client D (Industrial)", "Client E (Research)"]
-    if accuracy is None:
-        accuracy = [0.94, 0.88, 0.91, 0.89, 0.93]
-    if precision is None:
-        precision = [0.92, 0.86, 0.89, 0.87, 0.91]
-    if recall is None:
-        recall = [0.91, 0.84, 0.88, 0.85, 0.90]
-    if f1 is None:
-        f1 = [0.915, 0.85, 0.885, 0.86, 0.905]
-
-    fig = go.Figure()
-
-    fig.add_trace(go.Bar(x=client_names, y=accuracy, name="Accuracy", marker_color="#3B82F6"))
-    fig.add_trace(go.Bar(x=client_names, y=precision, name="Precision", marker_color="#06B6D4"))
-    fig.add_trace(go.Bar(x=client_names, y=recall, name="Recall", marker_color="#10B981"))
-    fig.add_trace(go.Bar(x=client_names, y=f1, name="F1-Score", marker_color="#8B5CF6"))
-
-    fig.update_layout(barmode="group", yaxis=dict(range=[0.0, 1.05]))
-    return apply_clean_layout(fig, "Client Performance Comparison", "", "Metric Score")
-
-def plot_concept_drift_timeline(
-    days: List[str] = None,
-    client_a_drift: List[float] = None,
-    client_b_drift: List[float] = None,
-    client_c_drift: List[float] = None,
-    client_d_drift: List[float] = None,
-    client_e_drift: List[float] = None
-) -> go.Figure:
-    """Concept drift score timeline with drift alert marker."""
-    if days is None:
-        days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
-    if client_a_drift is None:
-        client_a_drift = [0.10, 0.22, 0.35, 0.48, 0.70]
-    if client_b_drift is None:
-        client_b_drift = [0.08, 0.15, 0.25, 0.55, 0.68]
-    if client_c_drift is None:
-        client_c_drift = [0.12, 0.18, 0.20, 0.22, 0.25]
-    if client_d_drift is None:
-        client_d_drift = [0.05, 0.12, 0.30, 0.60, 0.72]
-    if client_e_drift is None:
-        client_e_drift = [0.15, 0.25, 0.40, 0.50, 0.65]
-
-    fig = go.Figure()
-
-    fig.add_trace(go.Scatter(x=days, y=client_a_drift, mode="lines+markers", name="Client A", line=dict(color="#3B82F6")))
-    fig.add_trace(go.Scatter(x=days, y=client_b_drift, mode="lines+markers", name="Client B", line=dict(color="#10B981")))
-    fig.add_trace(go.Scatter(x=days, y=client_c_drift, mode="lines+markers", name="Client C", line=dict(color="#F59E0B")))
-    fig.add_trace(go.Scatter(x=days, y=client_d_drift, mode="lines+markers", name="Client D", line=dict(color="#8B5CF6")))
-    fig.add_trace(go.Scatter(x=days, y=client_e_drift, mode="lines+markers", name="Client E", line=dict(color="#EF4444")))
-
-    # Add vertical red line for drift event
-    fig.add_vline(x="Thu", line_width=2, line_dash="dash", line_color="#EF4444")
-    fig.add_annotation(x="Thu", y=0.85, text="Drift Detected", showarrow=False, font=dict(color="#EF4444", size=10, weight="bold"))
-
-    fig.update_layout(yaxis=dict(title="Drift Score", range=[0.0, 1.0]))
-    return apply_clean_layout(fig, "Concept Drift Detection", "Time (Days)")
-
-def plot_explainability_bar(
-    feature_names: List[str] = None,
-    importances: List[float] = None
-) -> go.Figure:
-    """Horizontal bar chart showing top SHAP / feature importance attributions."""
-    if feature_names is None:
-        feature_names = ["Bwd Packet Length Mean", "Fwd Packet Length Mean", "Total Backward Packets", "Total Fwd Packets", "Flow Duration"]
-    if importances is None:
-        importances = [0.08, 0.10, 0.12, 0.15, 0.18]
-
-    colors = ["#8B5CF6", "#3B82F6", "#10B981", "#F59E0B", "#2563EB"]
-
-    fig = go.Figure(go.Bar(
-        x=importances,
-        y=feature_names,
-        orientation="h",
-        marker_color=colors,
-        text=[f"{v:.2f}" for v in importances],
-        textposition="auto"
-    ))
-
-    fig.update_layout(
-        xaxis=dict(title="Attribution Score", range=[0, max(importances) * 1.25]),
-        margin=dict(l=10, r=20, t=30, b=20)
-    )
-    return apply_clean_layout(fig, "Explainability (Top Features)")
-
-def plot_zero_day_donut(recall_pct: float = 87.6) -> go.Figure:
-    """Donut chart for zero-day detection recall percentage."""
-    fig = go.Figure(data=[go.Pie(
-        labels=["Detected Zero-Day", "Missed Zero-Day"],
-        values=[recall_pct, 100.0 - recall_pct],
-        hole=0.7,
-        marker=dict(colors=["#10B981", "#E2E8F0"]),
-        textinfo="none",
-        hoverinfo="label+percent"
-    )])
-
-    fig.update_layout(
-        annotations=[dict(
-            text=f"<b>{recall_pct:.1f}%</b><br><span style='font-size:10px;color:#64748B;'>Zero-Day Recall</span>",
-            x=0.5, y=0.5,
-            font_size=15,
-            showarrow=False,
-            font_family="Inter, sans-serif"
-        )],
-        showlegend=False,
-        margin=dict(l=10, r=10, t=30, b=10)
-    )
-    return apply_clean_layout(fig, "Zero-Day Detection")
-
-def plot_centralized_vs_fl(
-    categories: List[str],
-    centralized_scores: List[float],
-    fl_iid_scores: List[float],
-    fl_noniid_scores: List[float]
-) -> go.Figure:
-    """Grouped bar chart comparing Centralized Baseline vs FL IID vs FL Non-IID."""
-    fig = go.Figure()
-
-    fig.add_trace(go.Bar(
-        x=categories, y=centralized_scores,
-        name="Centralized (Baseline)",
-        marker_color=COLOR_SLATE,
-        text=[f"{v:.3f}" for v in centralized_scores], textposition="auto"
-    ))
-
-    fig.add_trace(go.Bar(
-        x=categories, y=fl_iid_scores,
-        name="FL IID (FedAvg)",
-        marker_color=COLOR_PRIMARY,
-        text=[f"{v:.3f}" for v in fl_iid_scores], textposition="auto"
-    ))
-
-    fig.add_trace(go.Bar(
-        x=categories, y=fl_noniid_scores,
-        name="FL Non-IID (FedProx)",
-        marker_color=COLOR_PURPLE,
-        text=[f"{v:.3f}" for v in fl_noniid_scores], textposition="auto"
-    ))
-
-    fig.update_layout(barmode="group", yaxis=dict(range=[0.0, 1.1]))
-    return apply_clean_layout(fig, "Centralized vs. Federated Baseline Comparison", "", "Score")
-
-def plot_iid_vs_noniid_comparison(
-    metrics_names: List[str],
-    iid_vals: List[float],
-    non_iid_vals: List[float],
-    fedprox_vals: List[float]
-) -> go.Figure:
-    """Radar chart comparing IID, Non-IID FedAvg, and Non-IID FedProx."""
-    fig = go.Figure()
-
-    categories = metrics_names + [metrics_names[0]]
-    r_iid = iid_vals + [iid_vals[0]]
-    r_noniid = non_iid_vals + [non_iid_vals[0]]
-    r_fedprox = fedprox_vals + [fedprox_vals[0]]
-
-    fig.add_trace(go.Scatterpolar(
-        r=r_iid, theta=categories, fill='toself', name='IID FedAvg',
-        line=dict(color=COLOR_SECONDARY), fillcolor="rgba(16, 185, 129, 0.15)"
-    ))
-
-    fig.add_trace(go.Scatterpolar(
-        r=r_noniid, theta=categories, fill='toself', name='Non-IID FedAvg',
-        line=dict(color=COLOR_DANGER), fillcolor="rgba(239, 68, 68, 0.15)"
-    ))
-
-    fig.add_trace(go.Scatterpolar(
-        r=r_fedprox, theta=categories, fill='toself', name='Non-IID FedProx',
-        line=dict(color=COLOR_PRIMARY), fillcolor="rgba(37, 99, 235, 0.15)"
-    ))
-
-    fig.update_layout(
-        polar=dict(
-            radialaxis=dict(visible=True, range=[0, 1.0], gridcolor="#F1F5F9"),
-            angularaxis=dict(gridcolor="#F1F5F9")
-        )
-    )
-    return apply_clean_layout(fig, "Heterogeneity & Non-IID Performance Radar")
 
 def plot_attack_detection_bar(
     class_names: List[str],
     precision: List[float],
     recall: List[float],
-    f1: List[float]
+    f1: List[float],
+    title: str = "Per-Class Detection Performance (Actual Evaluation)",
 ) -> go.Figure:
-    """Per-attack class detection performance (Precision, Recall, F1)."""
+    """Per-attack class Precision, Recall, and F1-Score."""
     fig = go.Figure()
-
     fig.add_trace(go.Bar(x=class_names, y=precision, name="Precision", marker_color=COLOR_CYAN))
     fig.add_trace(go.Bar(x=class_names, y=recall, name="Recall", marker_color=COLOR_SECONDARY))
-    fig.add_trace(go.Bar(x=class_names, y=f1, name="F1 Score", marker_color=COLOR_PRIMARY))
+    fig.add_trace(go.Bar(x=class_names, y=f1, name="F1-Score", marker_color=COLOR_PRIMARY))
+    fig.update_layout(barmode="group", yaxis=dict(range=[0.0, 1.08]), xaxis=dict(tickangle=-35))
+    return apply_clean_layout(fig, title, "Traffic / Attack Class", "Score", height=420)
 
-    fig.update_layout(barmode="group", yaxis=dict(range=[0.0, 1.05]), xaxis=dict(tickangle=-45))
-    return apply_clean_layout(fig, "Attack-Wise Detection Performance Metrics", "Traffic / Attack Class", "Score")
 
 def plot_confusion_matrix_heatmap(
     cm: np.ndarray,
-    class_names: List[str]
+    class_names: List[str],
+    title: str = "Normalized Confusion Matrix Heatmap",
 ) -> go.Figure:
-    """Interactive heatmap of Confusion Matrix."""
-    cm_norm = cm.astype('float') / (cm.sum(axis=1, keepdims=True) + 1e-12)
-    
-    hover_text = []
-    for i in range(len(class_names)):
-        row_hover = []
-        for j in range(len(class_names)):
-            row_hover.append(f"True: {class_names[i]}<br>Pred: {class_names[j]}<br>Count: {cm[i, j]}<br>Rate: {cm_norm[i, j]:.2%}")
-        hover_text.append(row_hover)
-
+    """Interactive heatmap of row-normalized Confusion Matrix."""
+    cm_norm = cm.astype(float) / (cm.sum(axis=1, keepdims=True) + 1e-12)
+    hover_text = [
+        [
+            f"True: {class_names[i]}<br>Pred: {class_names[j]}<br>Count: {int(cm[i, j])}<br>Rate: {cm_norm[i, j]:.2%}"
+            for j in range(len(class_names))
+        ]
+        for i in range(len(class_names))
+    ]
     fig = go.Figure(data=go.Heatmap(
         z=cm_norm,
         x=class_names,
         y=class_names,
         colorscale="Blues",
+        hovertext=hover_text,
         hoverinfo="text",
-        text=hover_text,
         texttemplate="%{z:.2f}",
-        showscale=True
+        showscale=True,
     ))
+    fig.update_layout(xaxis=dict(tickangle=-35))
+    return apply_clean_layout(fig, title, "Predicted Label", "True Label", height=540)
 
-    fig.update_layout(xaxis=dict(tickangle=-45))
-    return apply_clean_layout(fig, "Normalized Confusion Matrix Heatmap", "Predicted Label", "True Label")
 
-def plot_traffic_distribution(
-    client_names: List[str],
-    class_counts: Dict[str, List[int]],
-    all_classes: List[str]
+# ─────────────────────────────────────────────────────────────────────────────
+# Byzantine-Robust Aggregation & Poisoning Comparison
+# ─────────────────────────────────────────────────────────────────────────────
+
+def plot_aggregation_comparison_bar(
+    matrix_rows: List[Dict[str, Any]],
+    metric: str = "f1_macro",
+    title: str = "Byzantine-Robust Aggregation Comparison (Macro F1 %)",
 ) -> go.Figure:
-    """Stacked bar chart showing traffic class distribution per client/organization."""
+    """Grouped bar chart comparing FedAvg, FedProx, Coord-Median, Trimmed Mean."""
+    strat_order = ["fedavg", "fedprox", "coordinate_median", "trimmed_mean"]
+    strat_labels = {
+        "fedavg": "FedAvg",
+        "fedprox": "FedProx (μ=0.01)",
+        "coordinate_median": "Coord-Median",
+        "trimmed_mean": "Trimmed Mean",
+    }
+    strat_colors = {
+        "fedavg": COLOR_PRIMARY,
+        "fedprox": COLOR_PURPLE,
+        "coordinate_median": COLOR_SECONDARY,
+        "trimmed_mean": COLOR_ACCENT,
+    }
+    attacks = ["clean", "gradient_scaling", "sign_flip"]
+    atk_labels = ["Clean (0% Malicious)", "Gradient Scaling (α=10, 20%)", "Sign Flip (20% Malicious)"]
+    lookup = {(r["strategy"], r["attack"]): r for r in matrix_rows}
+
     fig = go.Figure()
+    for s in strat_order:
+        vals = [lookup.get((s, a), {}).get(metric, 0.0) * 100.0 for a in attacks]
+        fig.add_trace(go.Bar(
+            x=atk_labels,
+            y=vals,
+            name=strat_labels[s],
+            marker_color=strat_colors[s],
+            text=[f"{v:.1f}%" for v in vals],
+            textposition="outside",
+        ))
+    fig.update_layout(barmode="group", yaxis=dict(range=[0, 108]))
+    return apply_clean_layout(fig, title, "Adversarial Scenario", "Score (%)", height=410)
 
-    colors = ["#2563EB", "#10B981", "#F59E0B", "#EF4444", "#06B6D4", "#8B5CF6", "#EC4899", "#64748B", "#14B8A6", "#F43F5E"]
-    for idx, cname in enumerate(all_classes):
-        counts = [class_counts[client][idx] if idx < len(class_counts[client]) else 0 for client in client_names]
-        if sum(counts) > 0:
-            fig.add_trace(go.Bar(
-                x=client_names,
-                y=counts,
-                name=cname,
-                marker_color=colors[idx % len(colors)]
-            ))
 
-    fig.update_layout(barmode="stack")
-    return apply_clean_layout(fig, "Traffic Class Distribution Across Organizations", "Organization / Client", "Sample Count")
+def plot_malicious_sweep_line(
+    sweep_rows: List[Dict[str, Any]],
+    attack_context: str = "gradient_scaling",
+    title: str = "Performance Under Increasing Malicious Participation",
+) -> go.Figure:
+    """Line chart showing Macro F1 (%) across 0%, 20%, 40% malicious clients."""
+    strat_order = ["fedavg", "fedprox", "coordinate_median", "trimmed_mean"]
+    strat_labels = {
+        "fedavg": "FedAvg",
+        "fedprox": "FedProx",
+        "coordinate_median": "Coord-Median",
+        "trimmed_mean": "Trimmed Mean",
+    }
+    strat_colors = {
+        "fedavg": COLOR_PRIMARY,
+        "fedprox": COLOR_PURPLE,
+        "coordinate_median": COLOR_SECONDARY,
+        "trimmed_mean": COLOR_ACCENT,
+    }
+    sub = [r for r in sweep_rows if r.get("attack_context") == attack_context]
+    fig = go.Figure()
+    for s in strat_order:
+        pts = sorted([r for r in sub if r["strategy"] == s], key=lambda r: r["malicious_frac"])
+        if not pts:
+            continue
+        fig.add_trace(go.Scatter(
+            x=[p["malicious_frac"] * 100.0 for p in pts],
+            y=[p["f1_macro"] * 100.0 for p in pts],
+            mode="lines+markers",
+            name=strat_labels[s],
+            line=dict(color=strat_colors[s], width=2.5),
+            marker=dict(size=7),
+        ))
+    fig.update_layout(xaxis=dict(tickvals=[0, 20, 40]), yaxis=dict(range=[0, 85]), hovermode="x unified")
+    return apply_clean_layout(fig, title, "Malicious Client Participation (%)", "Macro F1-Score (%)", height=390)
+
+
+def plot_aggregation_heatmap(
+    matrix_rows: List[Dict[str, Any]],
+    title: str = "Aggregation Resilience Heatmap (Macro F1 %)",
+) -> go.Figure:
+    """Heatmap of aggregation strategies vs attack scenarios."""
+    strat_order = ["fedavg", "fedprox", "coordinate_median", "trimmed_mean"]
+    strat_labels = ["FedAvg", "FedProx", "Coord-Median", "Trimmed Mean"]
+    attacks = ["clean", "gradient_scaling", "sign_flip"]
+    atk_labels = ["Clean (0%)", "Gradient Scaling (20%)", "Sign Flip (20%)"]
+    lookup = {(r["strategy"], r["attack"]): r for r in matrix_rows}
+
+    z = [[lookup.get((s, a), {}).get("f1_macro", 0.0) * 100.0 for a in attacks] for s in strat_order]
+    fig = go.Figure(data=go.Heatmap(
+        z=z,
+        x=atk_labels,
+        y=strat_labels,
+        colorscale="RdYlGn",
+        zmin=0.0,
+        zmax=max(65.0, max(max(r) for r in z) + 5.0),
+        text=[[f"{v:.2f}%" for v in row] for row in z],
+        texttemplate="%{text}",
+        colorbar=dict(title="Macro F1 (%)"),
+    ))
+    return apply_clean_layout(fig, title, "Scenario", "Aggregation Strategy", height=360)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Differential Privacy Trade-offs (Performance, Fairness, Robustness)
+# ─────────────────────────────────────────────────────────────────────────────
 
 def plot_privacy_tradeoff(
     sigmas: List[float],
     accuracies: List[float],
-    f1_scores: List[float]
+    f1_scores: List[float],
+    title: str = "Utility vs. Gaussian DP Noise (σ) — No Formal (ε, δ) Accounting",
 ) -> go.Figure:
-    """Utility vs Differential Privacy Noise (sigma) trade-off curve."""
+    """Utility vs update-level Gaussian DP Noise curve."""
     fig = go.Figure()
-
+    acc_pct = [a * 100.0 if max(accuracies) <= 1.0 else a for a in accuracies]
+    f1_pct = [f * 100.0 if max(f1_scores) <= 1.0 else f for f in f1_scores]
     fig.add_trace(go.Scatter(
-        x=[str(s) for s in sigmas], y=accuracies,
-        mode="lines+markers",
-        name="Accuracy",
-        line=dict(color=COLOR_PRIMARY, width=2.5),
-        marker=dict(size=7)
+        x=[str(s) for s in sigmas], y=acc_pct,
+        mode="lines+markers", name="Accuracy (%)",
+        line=dict(color=COLOR_PRIMARY, width=2.5), marker=dict(size=7),
     ))
-
     fig.add_trace(go.Scatter(
-        x=[str(s) for s in sigmas], y=f1_scores,
-        mode="lines+markers",
-        name="Macro F1-Score",
-        line=dict(color=COLOR_SECONDARY, width=2.5, dash="dash"),
-        marker=dict(size=7)
+        x=[str(s) for s in sigmas], y=f1_pct,
+        mode="lines+markers", name="Macro F1-Score (%)",
+        line=dict(color=COLOR_SECONDARY, width=2.5, dash="dash"), marker=dict(size=7),
     ))
+    fig.update_layout(yaxis=dict(range=[0, 105]), hovermode="x unified")
+    return apply_clean_layout(fig, title, "Gaussian Noise Multiplier σ (L2 Clip C=1.0)", "Score (%)")
 
-    fig.update_layout(yaxis=dict(range=[0.0, 1.05]), hovermode="x unified")
-    return apply_clean_layout(fig, "Utility vs. Differential Privacy Noise (σ)", "DP Noise Scale (σ)", "Performance Score")
+
+def plot_privacy_multi_config(
+    dp_rows: List[Dict[str, Any]],
+    metric: str = "f1_macro",
+    ylabel: str = "Macro F1-Score (%)",
+    title: str = "Defense Efficiency Under Differential Privacy Noise",
+) -> go.Figure:
+    """Compare FedAvg Clean, FedAvg Poisoned, Coord-Median, and Trimmed Mean across DP sigma."""
+    configs = [
+        ("FedAvg (Clean)", COLOR_PRIMARY, "solid"),
+        ("FedAvg (GradScale 20%)", COLOR_DANGER, "dot"),
+        ("Coord-Median (GradScale 20%)", COLOR_SECONDARY, "solid"),
+        ("Trimmed-Mean (GradScale 20%)", COLOR_ACCENT, "dash"),
+    ]
+    fig = go.Figure()
+    is_pct = metric in ("accuracy", "f1_macro", "worst_client_f1")
+    for label, color, dash in configs:
+        sub = sorted([r for r in dp_rows if r.get("config_label") == label], key=lambda r: r["dp_sigma"])
+        if not sub:
+            continue
+        ys = [r[metric] * 100.0 if is_pct else r[metric] for r in sub]
+        fig.add_trace(go.Scatter(
+            x=[str(r["dp_sigma"]) for r in sub],
+            y=ys,
+            mode="lines+markers",
+            name=label,
+            line=dict(color=color, width=2.5, dash=dash),
+            marker=dict(size=7),
+        ))
+    ylim = [0, 105] if is_pct else [0, 1.08]
+    fig.update_layout(yaxis=dict(range=ylim), hovermode="x unified")
+    return apply_clean_layout(fig, title, "Gaussian Noise Multiplier σ (No Formal ε)", ylabel, height=400)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Zero-Day, Concept Drift, Heterogeneity, Explainability, Cost
+# ─────────────────────────────────────────────────────────────────────────────
+
+def plot_zero_day_comparison(reports: Dict[str, Any], title: str = "Zero-Day LOAO Evaluation") -> go.Figure:
+    """Grouped bar chart comparing Known Accuracy/F1 vs Binary Zero-Day Detection Recall & Miss Rate."""
+    keys = sorted(reports.keys())
+    labels = [
+        k.replace("_holdout_10", " (PortScan)").replace("_holdout_4", " (DoS Hulk)").replace("_", " ")
+        for k in keys
+    ]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        x=labels,
+        y=[reports[k]["known_attacks"]["accuracy"] * 100.0 for k in keys],
+        name="Known Accuracy (%)",
+        marker_color=COLOR_PRIMARY,
+    ))
+    fig.add_trace(go.Bar(
+        x=labels,
+        y=[reports[k]["known_attacks"]["f1_macro"] * 100.0 for k in keys],
+        name="Known Macro F1 (%)",
+        marker_color=COLOR_PURPLE,
+    ))
+    fig.add_trace(go.Bar(
+        x=labels,
+        y=[reports[k]["zero_day"]["zeroday_recall"] * 100.0 for k in keys],
+        name="Zero-Day Flagged as Attack (%)",
+        marker_color=COLOR_SECONDARY,
+    ))
+    fig.add_trace(go.Bar(
+        x=labels,
+        y=[reports[k]["zero_day"]["zeroday_miss_rate"] * 100.0 for k in keys],
+        name="Zero-Day Missed as BENIGN (%)",
+        marker_color=COLOR_DANGER,
+    ))
+    fig.update_layout(barmode="group", yaxis=dict(range=[0, 108]))
+    return apply_clean_layout(fig, title, "LOAO Holdout Experiment", "Percentage (%)", height=410)
+
+
+def plot_zero_day_donut(recall_pct: float, unseen_name: str = "Zero-Day") -> go.Figure:
+    """Donut chart for binary zero-day detection recall (non-BENIGN flagging)."""
+    fig = go.Figure(data=[go.Pie(
+        labels=[f"Flagged as Attack ({unseen_name})", "Missed as BENIGN"],
+        values=[recall_pct, max(0.0, 100.0 - recall_pct)],
+        hole=0.68,
+        marker=dict(colors=[COLOR_SECONDARY, "#E2E8F0"]),
+        textinfo="none",
+        hoverinfo="label+percent",
+    )])
+    fig.update_layout(
+        annotations=[dict(
+            text=f"<b>{recall_pct:.1f}%</b><br><span style='font-size:10px;color:#64748B;'>Flagged Non-BENIGN</span>",
+            x=0.5, y=0.5, font_size=15, showarrow=False,
+        )],
+        showlegend=True,
+    )
+    return apply_clean_layout(fig, f"Zero-Day Binary Flagging ({unseen_name})", height=340)
+
+
+def plot_concept_drift_real(
+    e11_rounds: List[Dict[str, Any]],
+    e12_rounds: List[Dict[str, Any]],
+    title: str = "Concept Drift Adaptation Across Temporal Eras",
+) -> go.Figure:
+    """Plot actual FedAvg & FedProx Macro F1 progression with temporal drift boundaries."""
+    fig = go.Figure()
+    if e11_rounds:
+        fig.add_trace(go.Scatter(
+            x=[r["round"] for r in e11_rounds],
+            y=[r["f1_macro"] * 100.0 for r in e11_rounds],
+            mode="lines+markers",
+            name="FedAvg (Macro F1)",
+            line=dict(color=COLOR_PRIMARY, width=2.5),
+            marker=dict(size=7),
+        ))
+    if e12_rounds:
+        fig.add_trace(go.Scatter(
+            x=[r["round"] for r in e12_rounds],
+            y=[r["f1_macro"] * 100.0 for r in e12_rounds],
+            mode="lines+markers",
+            name="FedProx (Macro F1)",
+            line=dict(color=COLOR_PURPLE, width=2.5, dash="dash"),
+            marker=dict(size=7),
+        ))
+
+    ref = e11_rounds or e12_rounds
+    prev_p = None
+    period_colors = {1: "rgba(16,185,129,0.08)", 2: "rgba(245,158,11,0.08)", 3: "rgba(139,92,246,0.08)"}
+    for row in ref:
+        p = row["period"]
+        rnd = row["round"]
+        fig.add_vrect(
+            x0=rnd - 0.5, x1=rnd + 0.5,
+            fillcolor=period_colors.get(p, "rgba(148,163,184,0.08)"),
+            line_width=0, layer="below",
+        )
+        if prev_p is not None and p != prev_p:
+            fig.add_vline(
+                x=rnd - 0.5, line_dash="dash", line_color=COLOR_DANGER, line_width=2,
+                annotation_text=f"Drift → P{p}", annotation_position="top right",
+            )
+        prev_p = p
+
+    fig.update_layout(yaxis=dict(range=[0, 102]), hovermode="x unified")
+    return apply_clean_layout(fig, title, "Communication Round", "Global Macro F1-Score (%)", height=410)
+
+
+def plot_explainability_bar(
+    feature_names: List[str],
+    importances: List[float],
+    title: str = "Top Feature Attributions",
+    xaxis_title: str = "Importance Score",
+) -> go.Figure:
+    """Horizontal bar chart of ranked feature attributions."""
+    names_rev = list(reversed(feature_names))
+    vals_rev = list(reversed(importances))
+    fig = go.Figure(go.Bar(
+        x=vals_rev,
+        y=names_rev,
+        orientation="h",
+        marker_color=COLOR_PRIMARY,
+        text=[f"{v:.4f}" for v in vals_rev],
+        textposition="outside",
+    ))
+    max_v = max(vals_rev) if vals_rev else 1.0
+    fig.update_layout(xaxis=dict(range=[0, max_v * 1.25]))
+    return apply_clean_layout(fig, title, xaxis_title, "", height=400)
+
+
+def plot_explanation_stability(
+    stab_rows: List[Dict[str, Any]],
+    title: str = "Explanation Stability Under DP Noise",
+) -> go.Figure:
+    """Plot Jaccard, Spearman rho, and Cosine similarity across DP sigma."""
+    rows = sorted(stab_rows, key=lambda r: r["sigma"])
+    xs = [str(r["sigma"]) for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=xs, y=[r["jaccard_topk"] for r in rows], mode="lines+markers", name="Top-K Jaccard", line=dict(color=COLOR_PRIMARY, width=2.5)))
+    fig.add_trace(go.Scatter(x=xs, y=[r["spearman_rho"] for r in rows], mode="lines+markers", name="Spearman ρ", line=dict(color=COLOR_SECONDARY, width=2.5, dash="dash")))
+    fig.add_trace(go.Scatter(x=xs, y=[r["cosine_similarity"] for r in rows], mode="lines+markers", name="Cosine Similarity", line=dict(color=COLOR_PURPLE, width=2.5, dash="dot")))
+    fig.update_layout(yaxis=dict(range=[-0.2, 1.08]), hovermode="x unified")
+    return apply_clean_layout(fig, title, "Gaussian Noise Multiplier σ", "Stability Score", height=390)
+
+
+def plot_heterogeneity_fairness_bar(
+    gap1_summary: Dict[str, Any],
+    title: str = "Heterogeneity Impact on Global F1, Worst-Client F1, and Jain's Fairness",
+) -> go.Figure:
+    """Grouped comparison across IID, Label, Feature, Quantity, and Multi-dim Non-IID."""
+    order = [k for k in ["IID", "Label_NonIID", "Feature_NonIID", "Qty_NonIID", "Multi_NonIID"] if k in gap1_summary]
+    labels = [k.replace("_", " ") for k in order]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        x=labels,
+        y=[gap1_summary[k].get("f1_macro_mean", 0.0) for k in order],
+        name="Global Macro F1",
+        marker_color=COLOR_PRIMARY,
+    ))
+    fig.add_trace(go.Bar(
+        x=labels,
+        y=[gap1_summary[k].get("worst_client_f1_mean", 0.0) for k in order],
+        name="Worst-Client F1",
+        marker_color=COLOR_DANGER,
+    ))
+    fig.add_trace(go.Bar(
+        x=labels,
+        y=[gap1_summary[k].get("jain_index_mean", 0.0) for k in order],
+        name="Jain's Fairness Index",
+        marker_color=COLOR_SECONDARY,
+    ))
+    fig.update_layout(barmode="group", yaxis=dict(range=[0.0, 1.08]))
+    return apply_clean_layout(fig, title, "Data Partitioning Setting", "Score [0, 1]", height=410)
+
+
+def plot_centralized_vs_fl(
+    categories: List[str],
+    centralized_scores: List[float],
+    fl_iid_scores: List[float],
+    fl_noniid_scores: List[float],
+    fl_fedprox_scores: Optional[List[float]] = None,
+    title: str = "Centralized vs. Federated Baseline Comparison",
+) -> go.Figure:
+    """Grouped bar chart comparing Centralized RF, FL IID, FL Non-IID, and FedProx."""
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        x=categories, y=centralized_scores, name="Centralized RF",
+        marker_color=COLOR_SLATE, text=[f"{v:.3f}" for v in centralized_scores], textposition="outside",
+    ))
+    fig.add_trace(go.Bar(
+        x=categories, y=fl_iid_scores, name="FL IID (FedAvg)",
+        marker_color=COLOR_SECONDARY, text=[f"{v:.3f}" for v in fl_iid_scores], textposition="outside",
+    ))
+    fig.add_trace(go.Bar(
+        x=categories, y=fl_noniid_scores, name="FL Non-IID (FedAvg)",
+        marker_color=COLOR_PRIMARY, text=[f"{v:.3f}" for v in fl_noniid_scores], textposition="outside",
+    ))
+    if fl_fedprox_scores:
+        fig.add_trace(go.Bar(
+            x=categories, y=fl_fedprox_scores, name="FL Non-IID (FedProx)",
+            marker_color=COLOR_PURPLE, text=[f"{v:.3f}" for v in fl_fedprox_scores], textposition="outside",
+        ))
+    fig.update_layout(barmode="group", yaxis=dict(range=[0.0, 1.12]))
+    return apply_clean_layout(fig, title, "Evaluation Metric", "Score", height=410)
+
+
+def plot_cost_comparison(clean_rows: List[Dict[str, Any]]) -> go.Figure:
+    """Two-panel Plotly chart of computational cost and simulated communication volume."""
+    fig = make_subplots(
+        rows=1, cols=2,
+        subplot_titles=("Mean Server Aggregation Time (ms/round)", "Total Execution Time (s) & Simulated Comm (MB)"),
+    )
+    names = [r["strategy"].replace("_", " ").title() for r in clean_rows]
+    agg_ms = [r["mean_aggregation_time_s"] * 1000.0 for r in clean_rows]
+    tot_s = [r["total_fl_time_s"] for r in clean_rows]
+
+    fig.add_trace(
+        go.Bar(x=names, y=agg_ms, name="Aggregation (ms)", marker_color=COLOR_SECONDARY,
+               text=[f"{v:.2f} ms" for v in agg_ms], textposition="outside"),
+        row=1, col=1,
+    )
+    fig.add_trace(
+        go.Bar(x=names, y=tot_s, name="Total Time (s)", marker_color=COLOR_PRIMARY,
+               text=[f"{v:.1f}s ({r['total_comm_mb']:.1f} MB)" for v, r in zip(tot_s, clean_rows)],
+               textposition="outside"),
+        row=1, col=2,
+    )
+    fig.update_layout(showlegend=False)
+    return apply_clean_layout(
+        fig,
+        "Practical Feasibility: Computational Cost & Simulated In-Memory Exchange",
+        height=390,
+    )

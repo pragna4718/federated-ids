@@ -1,0 +1,129 @@
+{
+  "per_client": [
+    {
+      "client_id": 0,
+      "client_name": "ISP_CloudProvider",
+      "n_samples": 1175,
+      "n_classes_local": 5,
+      "local_classes": [
+        0,
+        3,
+        4,
+        5,
+        6
+      ],
+      "accuracy": 1.0,
+      "f1_macro": 1.0,
+      "f1_weighted": 1.0,
+      "precision_macro": 1.0,
+      "recall_macro": 1.0,
+      "fpr_macro": 0.0,
+      "fnr_macro": 0.0
+    },
+    {
+      "client_id": 1,
+      "client_name": "Enterprise_IT",
+      "n_samples": 405,
+      "n_classes_local": 4,
+      "local_classes": [
+        0,
+        1,
+        7,
+        11
+      ],
+      "accuracy": 0.9235,
+      "f1_macro": 0.8464,
+      "f1_weighted": 0.916,
+      "precision_macro": 0.9743,
+      "recall_macro": 0.7836,
+      "fpr_macro": 0.0574,
+      "fnr_macro": 0.2164
+    },
+    {
+      "client_id": 2,
+      "client_name": "WebFacing_Company",
+      "n_samples": 668,
+      "n_classes_local": 5,
+      "local_classes": [
+        0,
+        10,
+        12,
+        13,
+        14
+      ],
+      "accuracy": 0.9596,
+      "f1_macro": 0.9558,
+      "f1_weighted": 0.9595,
+      "precision_macro": 0.985,
+      "recall_macro": 0.9304,
+      "fpr_macro": 0.0162,
+      "fnr_macro": 0.0696
+    },
+    {
+      "client_id": 3,
+      "client_name": "Financial_CriticalInfra",
+      "n_samples": 537,
+      "n_classes_local": 4,
+      "local_classes": [
+        0,
+        2,
+        8,
+        9
+      ],
+      "accuracy": 0.9404,
+      "f1_macro": 0.7208,
+      "f1_weighted": 0.9339,
+      "precision_macro": 0.9774,
+      "recall_macro": 0.6638,
+      "fpr_macro": 0.0372,
+      "fnr_macro": 0.3362
+    },
+    {
+      "client_id": 4,
+      "client_name": "Balanced_SOC",
+      "n_samples": 616,
+      "n_classes_local": 15,
+      "local_classes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "accuracy": 0.9643,
+      "f1_macro": 0.9139,
+      "f1_weighted": 0.9606,
+      "precision_macro": 0.9956,
+      "recall_macro": 0.8747,
+      "fpr_macro": 0.0048,
+      "fnr_macro": 0.1253
+    }
+  ],
+  "fairness": {
+    "n_clients": 5,
+    "mean_f1": 0.8874,
+    "min_f1": 0.7208,
+    "max_f1": 1.0,
+    "std_f1": 0.0975,
+    "performance_gap": 0.2792,
+    "jain_fairness_index": 0.9881,
+    "worst_client_id": 3,
+    "worst_client_name": "Financial_CriticalInfra",
+    "worst_client_f1": 0.7208,
+    "best_client_id": 0,
+    "best_client_name": "ISP_CloudProvider",
+    "best_client_f1": 1.0,
+    "mean_accuracy": 0.9576,
+    "min_accuracy": 0.9235
+  }
+}

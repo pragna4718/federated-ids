@@ -131,6 +131,7 @@ def create_zero_day_split(
     return {
         "X_train_known": X_train_kn,
         "y_train_known": y_train_remapped,
+        "y_train_unremapped": y_train_kn,
         "X_test_known":  X_test_kn,
         "y_test_known":  y_test_kn_remapped,
         "X_test_zeroday": X_test_zd,

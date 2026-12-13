@@ -18,6 +18,6 @@ dataset/processed/*
 !dataset/raw/.gitkeep
 !dataset/processed/.gitkeep
 
-# Results
-results/*
-!results/.gitkeep
+# Results (ignore large binary checkpoints; track IEEE figures & JSON metrics)
+results/**/*.pkl
+results/**/*.npy

@@ -1,0 +1,13 @@
+{
+  "RandomForestClassifier": {
+    "accuracy": 0.6007,
+    "precision_macro": 0.1067,
+    "recall_macro": 0.069,
+    "f1_macro": 0.0546,
+    "f1_weighted": 0.454,
+    "fpr_macro": 0.066,
+    "fnr_macro": 0.931,
+    "train_time_s": 0.535,
+    "inference_time_s": 0.0398
+  }
+}

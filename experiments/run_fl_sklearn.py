@@ -145,7 +145,7 @@ def main():
         u, c = np.unique(y, return_counts=True)
         cls_info = ", ".join(f"{class_names[int(k)]}:{int(v)}" for k, v in zip(u, c))
         meta_path = cdir / "metadata.json"
-        name = json.load(open(meta_path))["name"] if meta_path.exists() else f"client_{cid}"
+        name = json.load(open(meta_path)).get("name", f"client_{cid}") if meta_path.exists() else f"client_{cid}"
         print(f"  Client {cid} [{name}]: {len(X):,} samples, {len(u)} classes")
 
     # ── Test set (server-side) ─────────────────────────────────────────────

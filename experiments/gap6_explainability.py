@@ -175,6 +175,56 @@ def main():
             save_path=str(e13_dir / "rf_feature_importance.png"), top_k=args.top_k)
         print(f"  RF top-{args.top_k}: {[r['feature'] for r in rf_imp['ranked'][:args.top_k]]}")
 
+        # Real SHAP summary on Centralized RF (TreeExplainer)
+        try:
+            import shap
+            n_shap = min(80, len(X_exp))
+            X_shap = X_exp[:n_shap]
+            explainer = shap.TreeExplainer(rf_model)
+            sv = explainer.shap_values(X_shap)
+            # Handle shap 0.5x array shapes: (n, f, c) or list of (n, f) or (n, f)
+            # For multiclass probability outputs (sum_c SHAP_c == 0), -SHAP_BENIGN
+            # equals the total positive/negative attribution toward Attack vs BENIGN.
+            if isinstance(sv, list):
+                mean_abs = np.mean([np.abs(a).mean(axis=0) for a in sv], axis=0)
+                sv_2d = -np.asarray(sv[0])
+            else:
+                sv_arr = np.asarray(sv)
+                if sv_arr.ndim == 3:
+                    mean_abs = np.abs(sv_arr).mean(axis=(0, 2))
+                    sv_2d = -sv_arr[:, :, 0]
+                else:
+                    mean_abs = np.abs(sv_arr).mean(axis=0)
+                    sv_2d = sv_arr
+            ranked_shap = np.argsort(mean_abs)[::-1][:args.top_k]
+            shap_payload = {
+                "method": "shap_tree_explainer_rf",
+                "n_samples": int(n_shap),
+                "top_k": int(args.top_k),
+                "ranked": [
+                    {
+                        "rank": int(r + 1),
+                        "feature": feats[idx_f],
+                        "feature_idx": int(idx_f),
+                        "mean_abs_shap": round(float(mean_abs[idx_f]), 6),
+                    }
+                    for r, idx_f in enumerate(ranked_shap)
+                ],
+                "sample_values": {
+                    feats[idx_f]: [round(float(v), 5) for v in sv_2d[:, idx_f]]
+                    for idx_f in ranked_shap
+                },
+                "feature_values": {
+                    feats[idx_f]: [round(float(v), 5) for v in X_shap[:, idx_f]]
+                    for idx_f in ranked_shap
+                },
+            }
+            with open(e13_dir / "shap_summary.json", "w") as f_shap:
+                json.dump(shap_payload, f_shap, indent=2)
+            print(f"  SHAP summary saved → {e13_dir / 'shap_summary.json'}")
+        except Exception as e:
+            print(f"  ⚠️  SHAP TreeExplainer skipped: {e}")
+
     # FL model importance (no DP)
     print("\n  Training FL model (σ=0)...")
     fl_model_noDP, fl_m_noDP = train_fl_model(

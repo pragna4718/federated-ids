@@ -1,0 +1,54 @@
+[
+  {
+    "sigma": 0.0,
+    "f1_macro": 0.4859,
+    "baseline": "\u03c3=0.0",
+    "comparison": "\u03c3=0.0",
+    "top_k": 10,
+    "jaccard_topk": 1.0,
+    "spearman_rho": 1.0,
+    "cosine_similarity": 1.0,
+    "mean_rank_displacement": 0.0,
+    "stability_level": "HIGH (explanations highly consistent)",
+    "interpretation": "Top-10 feature agreement (Jaccard): 1.00, Rank correlation (Spearman \u03c1): 1.00. Stability: HIGH (explanations highly consistent)."
+  },
+  {
+    "sigma": 0.01,
+    "f1_macro": 0.0035,
+    "baseline": "\u03c3=0.0",
+    "comparison": "\u03c3=0.01",
+    "top_k": 10,
+    "jaccard_topk": 0.0,
+    "spearman_rho": 0.0,
+    "cosine_similarity": 0.0,
+    "mean_rank_displacement": 5.5,
+    "stability_level": "LOW (explanations significantly changed)",
+    "interpretation": "Top-10 feature agreement (Jaccard): 0.00, Rank correlation (Spearman \u03c1): 0.00. Stability: LOW (explanations significantly changed)."
+  },
+  {
+    "sigma": 0.1,
+    "f1_macro": 0.0353,
+    "baseline": "\u03c3=0.0",
+    "comparison": "\u03c3=0.1",
+    "top_k": 10,
+    "jaccard_topk": 0.1111,
+    "spearman_rho": 0.0442,
+    "cosine_similarity": -0.1011,
+    "mean_rank_displacement": 5.5,
+    "stability_level": "LOW (explanations significantly changed)",
+    "interpretation": "Top-10 feature agreement (Jaccard): 0.11, Rank correlation (Spearman \u03c1): 0.04. Stability: LOW (explanations significantly changed)."
+  },
+  {
+    "sigma": 0.5,
+    "f1_macro": 0.0365,
+    "baseline": "\u03c3=0.0",
+    "comparison": "\u03c3=0.5",
+    "top_k": 10,
+    "jaccard_topk": 0.1111,
+    "spearman_rho": -0.068,
+    "cosine_similarity": -0.24,
+    "mean_rank_displacement": 5.9,
+    "stability_level": "LOW (explanations significantly changed)",
+    "interpretation": "Top-10 feature agreement (Jaccard): 0.11, Rank correlation (Spearman \u03c1): -0.07. Stability: LOW (explanations significantly changed)."
+  }
+]

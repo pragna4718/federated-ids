@@ -1,0 +1,125 @@
+{
+  "per_client": [
+    {
+      "client_id": 0,
+      "client_name": "client_0",
+      "n_samples": 1179,
+      "n_classes_local": 4,
+      "local_classes": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "accuracy": 0.1272,
+      "f1_macro": 0.0481,
+      "f1_weighted": 0.0312,
+      "precision_macro": 0.0274,
+      "recall_macro": 0.1961,
+      "fpr_macro": 0.1984,
+      "fnr_macro": 0.6039
+    },
+    {
+      "client_id": 1,
+      "client_name": "client_1",
+      "n_samples": 682,
+      "n_classes_local": 3,
+      "local_classes": [
+        1,
+        7,
+        11
+      ],
+      "accuracy": 0.2053,
+      "f1_macro": 0.0864,
+      "f1_weighted": 0.071,
+      "precision_macro": 0.0522,
+      "recall_macro": 0.25,
+      "fpr_macro": 0.2489,
+      "fnr_macro": 0.5
+    },
+    {
+      "client_id": 2,
+      "client_name": "client_2",
+      "n_samples": 560,
+      "n_classes_local": 4,
+      "local_classes": [
+        10,
+        12,
+        13,
+        14
+      ],
+      "accuracy": 0.0,
+      "f1_macro": 0.0,
+      "f1_weighted": 0.0,
+      "precision_macro": 0.0,
+      "recall_macro": 0.0,
+      "fpr_macro": 0.1667,
+      "fnr_macro": 0.6667
+    },
+    {
+      "client_id": 3,
+      "client_name": "client_3",
+      "n_samples": 720,
+      "n_classes_local": 3,
+      "local_classes": [
+        2,
+        8,
+        9
+      ],
+      "accuracy": 0.0,
+      "f1_macro": 0.0,
+      "f1_weighted": 0.0,
+      "precision_macro": 0.0,
+      "recall_macro": 0.0,
+      "fpr_macro": 0.2,
+      "fnr_macro": 0.6
+    },
+    {
+      "client_id": 4,
+      "client_name": "client_4",
+      "n_samples": 8000,
+      "n_classes_local": 15,
+      "local_classes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "accuracy": 0.0362,
+      "f1_macro": 0.0109,
+      "f1_weighted": 0.0029,
+      "precision_macro": 0.0057,
+      "recall_macro": 0.132,
+      "fpr_macro": 0.0655,
+      "fnr_macro": 0.868
+    }
+  ],
+  "fairness": {
+    "n_clients": 5,
+    "mean_f1": 0.0291,
+    "min_f1": 0.0,
+    "max_f1": 0.0864,
+    "std_f1": 0.0337,
+    "performance_gap": 0.0864,
+    "jain_fairness_index": 0.4272,
+    "worst_client_id": 2,
+    "worst_client_name": "client_2",
+    "worst_client_f1": 0.0,
+    "best_client_id": 1,
+    "best_client_name": "client_1",
+    "best_client_f1": 0.0864,
+    "mean_accuracy": 0.0737,
+    "min_accuracy": 0.0
+  }
+}

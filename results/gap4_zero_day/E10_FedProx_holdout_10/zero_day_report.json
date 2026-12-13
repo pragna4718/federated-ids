@@ -1,0 +1,33 @@
+{
+  "experiment": "E10_FedProx_holdout_10",
+  "known_attacks": {
+    "label": "Known Attacks",
+    "n_samples": 1429,
+    "accuracy": 0.6907,
+    "f1_macro": 0.4131,
+    "f1_weighted": 0.6004,
+    "evaluation_type": "known_attacks"
+  },
+  "zero_day": {
+    "label": "Zero-Day",
+    "unseen_class_name": "PortScan",
+    "n_samples": 71,
+    "detected": 1,
+    "missed_as_benign": 70,
+    "zeroday_recall": 0.0141,
+    "zeroday_miss_rate": 0.9859,
+    "predicted_as_distribution": {
+      "0": 70,
+      "9": 1
+    },
+    "interpretation": "1/71 (1.4%) of 'PortScan' samples were detected as SOME attack class. 70/71 (98.6%) were missed (predicted BENIGN).",
+    "evaluation_type": "zero_day"
+  },
+  "summary": {
+    "known_f1_macro": 0.4131,
+    "known_accuracy": 0.6907,
+    "zd_recall": 0.0141,
+    "zd_miss_rate": 0.9859,
+    "unseen_class": "PortScan"
+  }
+}

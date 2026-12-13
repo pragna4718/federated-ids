@@ -201,8 +201,8 @@ def test_zero_day_split_no_leakage():
                                    class_names=cls_names, output_dir=out_dir)
 
     # Verify: unseen class absent from training
-    assert 10 not in split["y_train_known"], "Leakage: class 10 found in y_train_known"
-    assert 10 not in np.unique(split["y_train_known"]), "Leakage: class 10 in training"
+    assert 10 not in split["y_train_unremapped"], "Leakage: class 10 found in y_train_unremapped"
+    assert 10 not in np.unique(split["y_train_unremapped"]), "Leakage: class 10 in training"
 
     # Verify: zero-day test set is all from original class 10 label
     assert len(split["X_test_zeroday"]) > 0, "No zero-day test samples"

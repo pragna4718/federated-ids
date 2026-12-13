@@ -216,6 +216,8 @@ def run_fl_simulation(
     round_metrics_list = []
     best_f1, best_round = -1.0, -1
     total_comm_bytes = 0
+    client_train_times_all = []
+    agg_times_all = []
     t_fl_start = time.perf_counter()
 
     for rnd in range(1, n_rounds + 1):
@@ -232,7 +234,9 @@ def run_fl_simulation(
         # Step 2: local training
         updated_weights = []
         comm_up = 0
+        round_client_times = []
         for cid in range(n_clients):
+            t_client_start = time.perf_counter()
             X_c, y_c = client_data[cid]
             model_c  = client_models[cid]
 
@@ -254,15 +258,20 @@ def run_fl_simulation(
             w_up = get_weights(model_c)
             updated_weights.append((w_up, len(X_c)))
             comm_up += weight_bytes(w_up)
+            round_client_times.append(time.perf_counter() - t_client_start)
 
             y_pred_c = model_c.predict(X_c)
             acc_c    = float((y_pred_c == y_c).mean())
             print(f"    Client {cid}: acc={acc_c:.4f}, n={len(X_c):,}")
 
         total_comm_bytes += comm_down + comm_up
+        client_train_times_all.extend(round_client_times)
 
         # Step 3: FedAvg aggregation
+        t_agg_start = time.perf_counter()
         global_weights = fedavg_aggregate(updated_weights)
+        agg_time_s = time.perf_counter() - t_agg_start
+        agg_times_all.append(agg_time_s)
 
         # Step 4: server evaluation
         eval_model = copy.deepcopy(client_models[0])
@@ -287,6 +296,11 @@ def run_fl_simulation(
         metrics["inference_time_s"]   = round(inf_time, 4)
         metrics["round_time_s"]       = round(time.perf_counter() - round_start, 2)
         metrics["comm_bytes_round"]   = comm_down + comm_up
+        metrics["comm_mode"]          = "simulated_in_memory"
+        metrics["client_train_time_mean_s"] = round(float(np.mean(round_client_times)), 4)
+        metrics["client_train_time_total_s"] = round(float(np.sum(round_client_times)), 4)
+        metrics["aggregation_time_s"] = round(float(agg_time_s), 6)
+        metrics["participation_rate"] = round(len(updated_weights) / max(n_clients, 1), 4)
         metrics["algorithm"]          = algorithm
         metrics["mu"]                 = mu if algorithm == "fedprox" else None
 
@@ -323,6 +337,9 @@ def run_fl_simulation(
             "inference_time_s": metrics["inference_time_s"],
             "round_time_s":     metrics["round_time_s"],
             "comm_bytes_round": metrics["comm_bytes_round"],
+            "client_train_time_mean_s": metrics["client_train_time_mean_s"],
+            "aggregation_time_s": metrics["aggregation_time_s"],
+            "participation_rate": metrics["participation_rate"],
         })
 
     total_fl_time = time.perf_counter() - t_fl_start
@@ -346,6 +363,11 @@ def run_fl_simulation(
     final_metrics.update({
         "total_fl_time_s":   round(total_fl_time, 2),
         "total_comm_bytes":  total_comm_bytes,
+        "comm_mode":         "simulated_in_memory",
+        "model_update_bytes": weight_bytes(global_weights),
+        "mean_client_train_time_s": round(float(np.mean(client_train_times_all)), 4) if client_train_times_all else 0.0,
+        "mean_aggregation_time_s": round(float(np.mean(agg_times_all)), 6) if agg_times_all else 0.0,
+        "mean_participation_rate": 1.0,
         "n_rounds":          n_rounds,
         "local_epochs":      local_epochs,
         "n_clients":         n_clients,
