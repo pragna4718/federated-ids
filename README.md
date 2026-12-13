@@ -121,3 +121,11 @@ Open `http://localhost:8501` in your browser.
 ```powershell
 .\.venv\Scripts\python.exe evaluation/visualizer.py
 ```
+
+---
+
+## 7. Contributors
+
+- **Pragnashri V** (`pragna4718@gmail.com`) — Core FL pipeline, preprocessing, Gaps 1–5 implementation
+- **sanjanabhat846** (`sanjanabhat846@gmail.com`) — Streamlit research dashboard, IEEE figure export system, Byzantine aggregation & DP-fairness-robustness benchmarks, SHAP/XAI integration
+
